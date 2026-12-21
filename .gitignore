@@ -1,0 +1,9 @@
+lib/
+out/
+reports/
+simple-reports/
+.idea/
+*.iml
+*.class
+*.pdf
+*.zip
