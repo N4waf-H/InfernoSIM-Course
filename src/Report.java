@@ -5,19 +5,23 @@ import java.io.PrintWriter;
 // M1. Report files, phase comparisons and the ten test cases.
 public class Report {
     private static final String LINE = "========================================================================";
+    // The batch terrain list uses 0 for plains, 1 for hills and 2 for mountains.
     private static final int[] TERRAIN = {0, 1, 2, 0, 1, 2, 0, 1, 2, 0};
+    // Pair each terrain with a storm setting at the same position in this list.
     private static final String[] STORM = {"OFF", "AUTO", "AUTO", "OFF", "AUTO", "OFF", "AUTO", "AUTO", "OFF", "TEST"};
 
-    // Run the same inputs without waiting for the animation.
+    // Complete a fast comparison by taking steps without waiting for animation.
     public static Simulation finish(Simulation sim) {
         while (!sim.isFinished()) sim.step();
         return sim;
     }
 
+    // Measure the damage reduction as a percentage of the Phase 1 total.
     public static double reduction(int a, int b) {
         return 100.0 * (a - b) / a;
     }
 
+    // The comparison message shows both totals and explains which phase did better.
     public static String compare(Simulation first, Simulation second) {
         int a = first.getAffected(), b = second.getAffected();
         String change = String.format("%.1f%%", Math.abs(reduction(a, b)));
@@ -27,7 +31,7 @@ public class Report {
         return totals + "\nFirefighters reduced damage by " + change;
     }
 
-    // Save each batch mode in its own folder so the reports do not overwrite each other.
+    // Use separate batch folders so one mode cannot overwrite the other's files.
     public static String runBatch(boolean simple) {
         String mode = simple ? "simple" : "batch";
         String folder = simple ? "simple-reports" : "reports";
@@ -38,6 +42,7 @@ public class Report {
         int improved = 0;
         for (int i = 0; i < TERRAIN.length; i++) {
             Settings choices = new Settings();
+            // Both phases use the same test seeds, beginning at 101.
             choices.seed = 101 + i;
             choices.terrain = TERRAIN[i];
             choices.storm = STORM[i];
@@ -45,6 +50,7 @@ public class Report {
             Simulation one = finish(new Simulation(choices, mode));
             choices.phase = 2;
             Simulation two = finish(new Simulation(choices, mode));
+            // Number the batch files in order, starting at 01.
             String file = String.format("run_%02d.txt", i + 1);
             write(folder + "/" + file, one, two, simple);
             int a = one.getAffected(), b = two.getAffected();
@@ -53,13 +59,14 @@ public class Report {
             text += String.format("%-11s %5d %-10s %-5s %6d %6d %9.1f%%%n", file, choices.seed,
                     Forest.TERRAINS[choices.terrain], choices.storm, a, b, reduction(a, b));
         }
+        // If the case count changes, update these totals and the button in Menu.
         text += "Saved 10 files in " + folder + "/.  Improved " + improved + " of 10.";
         text += String.format("  Mean reduction %.1f%%", sum / TERRAIN.length);
         if (!simple) text += " over 10 valid pairs";
         return text + ".";
     }
 
-    // EXPORT saves the current minute or both phases after Compare.
+    // The export filename includes the seed, terrain and a label for one phase or a pair.
     public static String save(Simulation sim, Simulation other) {
         new File("reports").mkdirs();
         Settings s = sim.settings;
@@ -77,10 +84,12 @@ public class Report {
                 writeSimple(out, one, two);
                 return;
             }
+            // The report title explains how long a simulation step lasts.
             out.println("InfernoSIM report  (time unit: 1 step = 1 minute)");
             out.println(LINE);
             if (one != null) writePhase(out, one);
             if (two != null) writePhase(out, two);
+            // The final rows show why each phase stopped and how many cells caught fire.
             out.println("FOOTER");
             out.printf("%-6s %-6s %8s %6s %6s %12s%n", "phase", "stop", "elapsed", "A", "B", "reductionPct");
             String a = one == null ? "-" : "" + one.getAffected();
@@ -100,7 +109,7 @@ public class Report {
         }
     }
 
-    // Write the weather, fire counts, resources and decisions for one phase.
+    // The phase header records the map, starting fire and weather mode.
     private static void writePhase(PrintWriter out, Simulation sim) {
         Settings s = sim.settings;
         out.println("HEADER  (phase " + s.phase + ")");
@@ -114,6 +123,7 @@ public class Report {
         out.printf("%4s %6s %11s %4s %-10s %-12s%n", "step", "tempC", "humidityPct", "rain", "wind", "stormCenter");
         for (Minute m : sim.history) out.println(m.conditions);
         out.println();
+        // Keep the fire totals in the same order as their column headings.
         out.println("FIRE");
         out.printf("%4s %4s %6s %8s %6s %7s %6s%n", "step", "new", "active", "affected", "burned", "cleared", "intact");
         for (Minute m : sim.history) {
@@ -121,6 +131,7 @@ public class Report {
                     m.burned, m.cleared, m.intact);
         }
         out.println();
+        // The crew table lists actions and remaining supplies for each minute.
         out.println("RESPONSE");
         out.printf("%4s %-58s %-22s %7s %4s %6s%n", "step", "decisions", "unitWater", "reserve", "used", "budget");
         for (Minute m : sim.history) {
@@ -132,7 +143,7 @@ public class Report {
         out.println("------------------------------------------------------------------------");
     }
 
-    // Write both phases together in the compact report format.
+    // Main simple writes both phases in a shorter report.
     private static void writeSimple(PrintWriter out, Simulation one, Simulation two) {
         out.println("InfernoSIM report  (1 step = 1 minute)");
         for (Simulation sim : new Simulation[] {one, two}) {

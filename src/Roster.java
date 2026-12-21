@@ -6,7 +6,7 @@ public class Roster {
     public final ArrayList<Unit> units = new ArrayList<>();
     public Action manual;
 
-    // Starting positions: the first three different patches of soil away from the fire.
+    // Use the first three soil cells without fire as crew starting positions.
     public Roster(Forest forest) {
         for (int r = 0; r < forest.getRows() && units.size() < 3; r++) {
             for (int c = 0; c < forest.getCols() && units.size() < 3; c++) {
@@ -18,7 +18,7 @@ public class Roster {
             }
         }
 
-        // Aircraft numbers start at 4, even when a tiny map fits fewer than three crews.
+        // Start aircraft numbering at 4 even when a tiny map fits fewer than three crews.
         int id = 4;
         for (int i = 0; i < Response.HELICOPTERS; i++) units.add(new RescueHelicopter(id++));
         for (int i = 0; i < Response.TANKERS; i++) units.add(new RescueTanker(id++));
@@ -31,6 +31,7 @@ public class Roster {
         return null;
     }
 
+    // Only the matching unit follows the player's order.
     private boolean hasOrder(Unit unit) {
         return manual != null && manual.unitId == unit.getId();
     }
@@ -40,7 +41,7 @@ public class Roster {
             super(1, row, col);
         }
 
-        // Charge the same price for an automatic spray and a manual spray.
+        // Apply the same hose charge to automatic and manual sprays.
         public Action turn(Forest f, Weather w, ArrayList<Cell> fires, boolean[][] reserved) {
             Action job = hasOrder(this) ? manual : super.turn(f, w, fires, reserved);
             if (job == null || !job.kind.equals("WATER")) return job;
@@ -48,6 +49,7 @@ public class Roster {
         }
     }
 
+    // A firebreak request takes priority over the crew's automatic choice.
     private class Saws extends FirebreakCrew {
         Saws(int row, int col) {
             super(2, row, col);
@@ -67,14 +69,14 @@ public class Roster {
         }
 
         public Action turn(Forest f, Weather w, ArrayList<Cell> fires, boolean[][] reserved) {
-            // The report distinguishes a refused firebreak from a refused spray.
+            // Record the volunteer task so the report can explain a refused firebreak.
             Action job = hasOrder(this) ? manual : super.turn(f, w, fires, reserved);
             digging = job != null && job.kind.equals("BREAK");
             return job;
         }
     }
 
-    // Flight already timed the trip from the pond. M5 still checks weather and terrain.
+    // Flight handles helicopter travel in the window, so M5 skips a second distance check.
     private class RescueHelicopter extends Helicopter {
         RescueHelicopter(int id) {
             super(id);
@@ -90,6 +92,7 @@ public class Roster {
         }
     }
 
+    // The tanker pilot follows the requested order or lets M5 choose a target.
     private class RescueTanker extends AirTanker {
         RescueTanker(int id) {
             super(id);

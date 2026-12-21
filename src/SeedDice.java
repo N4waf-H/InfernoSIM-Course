@@ -1,6 +1,5 @@
-// M1. A seed produces a repeatable sequence of numbers for the map and alarm.
-// The constants and digit positions determine the sequence for each seed.
-// To change the forest or the timing, edit CourseForest instead.
+// M1. The same seed repeats the same random sequence for the pond, fire and alarm.
+// Keep these numbers fixed for replay. CourseForest sets the pond size and timing.
 public class SeedDice {
     private long seed;
 
@@ -8,7 +7,7 @@ public class SeedDice {
         this.seed = seed;
     }
 
-    // Each roll starts one fixed step farther along. Long overflow is intentional.
+    // Each roll takes one fixed step. A long can wrap around here on purpose.
     private long advance() {
         seed -= 7046029254386353131L;
         return seed;
@@ -41,7 +40,7 @@ public class SeedDice {
         return result;
     }
 
-    // Roll a decimal between two limits for the size and shape of the pond.
+    // Scale a random fraction to the interval from low up to, but excluding, high.
     public double decimal(double low, double high) {
         long n = mix(advance(), 30) * -4658895280553007687L;
         n = mix(n, 27) * -7723592293110705685L;
@@ -55,8 +54,8 @@ public class SeedDice {
         return firstDigits(n, 32);
     }
 
-    // Choose an index from 0 to size - 1. If the choices do not split evenly,
-    // use 31 bits and retry any value in the incomplete group at the end.
+    // Give each index an equal chance from 0 to size - 1. For uneven groups,
+    // use 31 bits and reject the incomplete group at the end.
     public int index(int size) {
         long total = 2147483648L;
         if (total % size == 0) return (int) (roll() % size);

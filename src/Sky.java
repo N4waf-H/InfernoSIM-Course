@@ -1,11 +1,11 @@
-// M1. Read M4's public weather summary for the screen and the three report tables.
-// Example from Weather.toString(): 30C 40% rain 0 wind 5 E storm (3,8)
+// M1. Read the weather summary for the screen and the report.
 public class Sky {
     public double temperature, humidity, rain, windSpeed;
     public int windDir, stormRow, stormCol, stormLeft;
     public boolean stormOn;
 
     public void read(Weather weather) {
+        // Keep these word positions in step with the text from Weather.toString().
         String[] words = weather.toString().split(" ");
         temperature = Integer.parseInt(words[0].replace("C", ""));
         humidity = Integer.parseInt(words[1].replace("%", ""));
@@ -15,7 +15,7 @@ public class Sky {
             if (words[6].equals(Weather.DIRECTIONS[i])) windDir = i;
         }
 
-        // A tornado lasts four minutes and moves one column east each minute.
+        // A tornado moves one column east each minute.
         stormOn = weather.isStormOn();
         if (!stormOn) {
             stormLeft = 0;
@@ -24,6 +24,7 @@ public class Sky {
         String[] position = words[8].replace("(", "").replace(")", "").split(",");
         int row = Integer.parseInt(position[0]);
         int col = Integer.parseInt(position[1]);
+        // Keep the tornado countdown in sync with STORM_MINUTES in Weather and the alert in RunScreen.
         if (stormLeft <= 1 || row != stormRow || col != stormCol + 1) {
             stormLeft = 4;
         } else {
@@ -33,10 +34,12 @@ public class Sky {
         stormCol = col;
     }
 
+    // Show the wind reading as speed followed by compass direction.
     public String wind() {
         return (int) windSpeed + " " + Weather.DIRECTIONS[windDir];
     }
 
+    // The storm coordinates show row first. A dash means no storm.
     public String center() {
         if (!stormOn) return "-";
         return "(" + stormRow + "," + stormCol + ")";

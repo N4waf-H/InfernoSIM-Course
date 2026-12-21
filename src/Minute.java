@@ -1,6 +1,6 @@
 import java.util.ArrayList;
 
-// M1. One row in the graph and report. Only numbers and text from that minute are saved.
+// M1. Each minute snapshot holds counts and messages for the graph and report.
 public class Minute {
     public int time, active, affected, newFlames, burned, cleared, intact;
     public int reserve = Simulation.WATER, used = 0, credits = Simulation.CREDITS;
@@ -15,14 +15,17 @@ public class Minute {
         newFlames = sim.getNewFlames();
         burned = sim.getForest().count(Cell.BURNED);
         cleared = sim.getForest().count(Cell.FIREBREAK);
+        // Untouched plants have never burned or been cleared.
         intact = sim.getPlanted() - affected - cleared;
         Sky sky = sim.sky;
         weather = sim.getWeather().toString();
+        // Match the weather columns to the headings in Report.
         conditions = String.format("%4d %6.0f %11.0f %4.0f %-10s %-12s",
                 time, sky.temperature, sky.humidity, sky.rain, sky.wind(), sky.center());
         readUnits(sim);
     }
 
+    // Save the team balances and decisions at the end of the minute.
     private void readUnits(Simulation sim) {
         Dispatcher team = sim.getDispatcher();
         if (team == null) {
@@ -33,6 +36,7 @@ public class Minute {
         reserve = team.getWaterSupply();
         used = team.getWaterUsed();
         credits = team.getBudget();
+        // Pair each unit number with its tank level for the response table.
         for (Unit u : team.getUnits()) {
             if (!tanks.isEmpty()) tanks += " ";
             tanks += u.getId() + ":" + u.getWater();
@@ -46,7 +50,7 @@ public class Minute {
         }
     }
 
-    // Short labels for the response table. The complete messages go in the log.
+    // Action codes use the first word and the unit number when available.
     public String codes() {
         String result = "";
         for (String message : decisions) {

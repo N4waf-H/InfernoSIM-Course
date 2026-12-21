@@ -4,7 +4,7 @@ import java.util.Random;
 // M1. Build the interactive map with a connected pond where space allows.
 // The map, fire and crews all read cells from the land array.
 public class CourseForest extends Forest {
-    // Pond size as a fraction of the map. 0.03 means 3 percent.
+    // Pond size depends on the water percentage. Use 0.03 for 3 percent of the map.
     private static final double MIN_POND = 0.03, MAX_POND = 0.05;
     private final Cell[][] land;
     private final long seed;
@@ -18,13 +18,13 @@ public class CourseForest extends Forest {
         plantSoil(terrain);
     }
 
-    // Fire detection time. Use a separate roll so tree placement cannot change it.
+    // Fire detection time varies by seed. The alarm delay includes both earliest and latest.
     public static int detectionMinute(long seed) {
         int earliest = 5, latest = 9;
         return earliest + new SeedDice(seed + 7).index(latest - earliest + 1);
     }
 
-    // Ignition. A typed location wins. Two blank fields mean any plant.
+    // A manual ignition needs a plant that can burn at the chosen location.
     public Cell chooseStart(int row, int col) {
         if (row != -1 || col != -1) {
             if (!inBounds(row, col) || !get(row, col).isBurnable()) {
@@ -32,6 +32,7 @@ public class CourseForest extends Forest {
             }
             return get(row, col);
         }
+        // For a random start, give each burnable cell an equal chance.
         ArrayList<Cell> choices = new ArrayList<>();
         for (Cell[] line : land) {
             for (Cell cell : line) {
@@ -68,7 +69,7 @@ public class CourseForest extends Forest {
         return terrain == 2 ? 1 : 0;
     }
 
-    // Reserve at least one soil cell on tiny maps.
+    // On tiny maps, keep at least one soil cell if there is one.
     private void makePond(SeedDice dice) {
         int area = getRows() * getCols();
         int size = (int) Math.round(area * dice.decimal(MIN_POND, MAX_POND));
@@ -92,15 +93,16 @@ public class CourseForest extends Forest {
         land[r][c] = new Cell(r, c, Cell.WATER, 0);
     }
 
-    // Pond location. Leave room for a bank near the edge of the forest.
+    // The pond location leaves a margin for a bank when the map has room.
     private int center(int length, double radius, SeedDice dice) {
         int margin = Math.min((length - 1) / 2, (int) Math.ceil(radius) + 1);
         return margin + dice.index(length - 2 * margin);
     }
 
-    // Grow from the center, adding only neighbors that share a side.
+    // The pond stays connected because each new cell shares a side with water.
     private void growPond(SeedDice dice, int size) {
         double radius = Math.sqrt(size / Math.PI);
+        // For a rounder pond, move both stretch limits closer to 1.
         double stretch = dice.decimal(0.75, 1.35);
         int row = center(getRows(), radius / stretch, dice);
         int col = center(getCols(), radius * stretch, dice);
@@ -126,13 +128,14 @@ public class CourseForest extends Forest {
         }
     }
 
-    // Rotate and stretch a circle, then bend its shoreline slightly.
+    // Rotate and stretch a circle, then bend its outline.
     private double shoreDistance(int dx, int dy, double angle, double stretch) {
         double x = (dx * Math.cos(angle) - dy * Math.sin(angle)) / stretch;
         double y = (dx * Math.sin(angle) + dy * Math.cos(angle)) * stretch;
         double distance = Math.sqrt(x * x + y * y);
         double direction = Math.acos(x / distance);
         if (y < 0) direction = -direction;
+        // Lower 0.13 for a smoother shoreline.
         return distance * (1 + 0.13 * Math.sin(3 * direction + angle));
     }
 
@@ -147,7 +150,7 @@ public class CourseForest extends Forest {
         return closest;
     }
 
-    // Apply the terrain's plant percentages to soil, skipping the pond.
+    // Each terrain has a plant mix. Match these cutoffs to PLANT_CUT in Forest.
     private void plantSoil(int terrain) {
         double[][] cuts = {{0.60, 0.85, 0.90}, {0.25, 0.60, 0.80}, {0.10, 0.30, 0.90}};
         Random plants = new Random(seed + 2);
@@ -187,7 +190,7 @@ public class CourseForest extends Forest {
         return total;
     }
 
-    // Use the route search in Forest and check each step against the current map.
+    // Forest plans the walking route. Check each step on the map with the pond.
     public boolean canEnter(Cell from, Cell to) {
         return super.canEnter(get(from.getRow(), from.getCol()), get(to.getRow(), to.getCol()));
     }

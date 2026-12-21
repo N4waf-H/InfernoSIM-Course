@@ -2,12 +2,14 @@ import java.util.ArrayList;
 
 // M1. Who can take a turn this minute? M5 still checks each job and pays for it.
 public class Response {
-    // Edit the water crew price in credits per spray here.
+    // Set the water crew's spray price in credits.
     public static final int WATER_CREW_COST = 1;
 
-    // Edit the number of helicopters and airplanes here. Each gets its own flight.
+    // Set the helicopter count to zero to disable helicopters.
     public static final int HELICOPTERS = 1;
+    // Increase the tanker count to send more airplanes.
     public static final int TANKERS = 1;
+    // Allow this many minutes for crew preparation after the smoke report.
     public static final int MOBILIZE = 2;
 
     public final Dispatcher dispatcher;
@@ -22,7 +24,7 @@ public class Response {
     private final ArrayList<String> events = new ArrayList<>();
     private int minute;
 
-    // A zero detection minute selects the fixed dispatch time for batch runs.
+    // A zero detection minute selects the fixed dispatch time in Simulation for batch runs.
     public Response(Forest forest, int startRow, int startCol, int detectionMinute) {
         this.forest = forest;
         this.detectionMinute = detectionMinute;
@@ -32,6 +34,7 @@ public class Response {
         team = new Roster(forest);
         restoreRoster();
 
+        // Measure the initial pond distance from the first flame to the nearest water.
         Cell fire = forest.get(startRow, startCol);
         Cell pond = batch ? null : Flight.nearestWater(forest, fire);
         pondDistance = pond == null ? -1 : Flight.distance(fire, pond);
@@ -45,11 +48,12 @@ public class Response {
         }
     }
 
-    // A click gives one unit priority. The other units continue automatically.
+    // Only units on the ready list can take a turn this minute.
     public ArrayList<Action> step(int minute, Weather weather, String kind, int id, int row, int col) {
         this.minute = minute;
         messages.clear();
         events.clear();
+        // Keep ALERT and DISPATCH first so RunScreen recognizes the dispatch notices.
         if (minute == detectionMinute) messages.add("ALERT Smoke reported. Ground crews mobilizing.");
         if (minute < groundMinute) return new ArrayList<>();
         if (minute == groundMinute && detectionMinute > 0) events.add("DISPATCH Ground crews deployed.");
@@ -61,6 +65,7 @@ public class Response {
         int credits = dispatcher.getBudget();
         for (Unit unit : team.units) {
             Flight flight = findFlight(unit);
+            // A volunteer break lasts one turn, even if a player gives an order.
             if (unit instanceof Volunteer && ((Volunteer) unit).isResting()) {
                 ((Volunteer) unit).rest();
                 messages.add("REST U" + unit.getId() + " volunteer rests this minute");
@@ -78,21 +83,21 @@ public class Response {
         return approved;
     }
 
-    // Only a paid refill can fill the tank. The whole refill takes this turn.
+    // An approved refill takes one full turn, even for a large tank.
     private void finish(Action job) {
         Unit unit = team.find(job.unitId);
         if (job.kind.equals("REFILL")) {
             while (unit.isRefilling()) unit.tick();
         }
         if (unit instanceof Aircraft) {
-            // Flight keeps the position. Leave the M5 unit on standby between jobs.
+            // Flight tracks the picture while M5 keeps the aircraft parked between jobs.
             unit.moveTo(-1, -1);
             Flight flight = findFlight(unit);
             if (flight != null) flight.finish(minute, job, forest, events);
         }
     }
 
-    // Put even the resting and travelling units back on the screen, in ID order.
+    // Restore the full team so resting and traveling units stay on the list.
     private void restoreRoster() {
         team.manual = null;
         dispatcher.getUnits().clear();
@@ -106,12 +111,14 @@ public class Response {
         return null;
     }
 
+    // Allow advance orders one minute before the ground crews arrive.
     public boolean canOrder(Unit unit) {
         if (minute + 1 < groundMinute) return false;
         Flight flight = findFlight(unit);
         return flight == null || flight.canOrder(minute);
     }
 
+    // The crew status changes from standby to coordinates at dispatch.
     public String status(Unit unit) {
         Flight flight = findFlight(unit);
         if (flight != null) return flight.status(minute, detectionMinute);
@@ -119,6 +126,7 @@ public class Response {
         return "(" + unit.getRow() + "," + unit.getCol() + ")";
     }
 
+    // A negative row hides the crew until dispatch.
     public double row(Unit unit) {
         if (minute < groundMinute) return -1;
         Flight flight = findFlight(unit);

@@ -4,7 +4,7 @@ import javafx.scene.shape.Rectangle;
 
 // M1. Draw a title from small squares. Each letter is five squares wide and seven tall.
 public class PixelTitle extends Pane {
-    // Pixel font alphabet. Each group of five digits is one row. Change a 0 to 1 to fill a square.
+    // The pixel alphabet uses seven rows of five digits per symbol. A 1 fills a square.
     private static final String LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
     private static final String[] SHAPES = {
         "01110 10001 10001 11111 10001 10001 10001", // A
@@ -46,6 +46,7 @@ public class PixelTitle extends Pane {
     };
 
     public PixelTitle(String title, int size, Color color) {
+        // Five squares plus one for letter spacing make six. Use that width in both calculations.
         setPrefSize((title.length() * 6 - 1) * size, 7 * size);
         for (int i = 0; i < title.length(); i++) {
             int letter = LETTERS.indexOf(Character.toUpperCase(title.charAt(i)));
@@ -58,6 +59,7 @@ public class PixelTitle extends Pane {
         for (int r = 0; r < rows.length; r++) {
             for (int c = 0; c < 5; c++) {
                 if (rows[r].charAt(c) == '1') {
+                    // Each filled square gets its pixel shape and color here.
                     Rectangle dot = new Rectangle(left + c * size, r * size, size, size);
                     dot.setFill(color);
                     getChildren().add(dot);

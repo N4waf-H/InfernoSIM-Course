@@ -2,11 +2,15 @@ import java.util.ArrayList;
 
 // M1. One aircraft travels between its last drop and the nearest part of the pond.
 public class Flight {
-    // Flight speed in cells per minute, and delays in minutes after ground dispatch.
+    // Set a positive helicopter speed in cells per minute.
     private static final int HELICOPTER_SPEED = 4;
+    // Set a positive tanker flight speed in cells per minute.
     private static final int TANKER_SPEED = 5;
+    // Wait this many minutes after ground dispatch for the helicopter launch.
     private static final int HELICOPTER_DELAY = 2;
+    // The tanker launch delay also counts minutes from ground dispatch.
     private static final int TANKER_DELAY = 5;
+    // Set the minutes between drops when the tank holds enough water for another pass.
     private static final int TURN_TIME = 2;
 
     public final Unit plane;
@@ -26,13 +30,14 @@ public class Flight {
         if (pond != null) arrive = depart + travelTime();
     }
 
+    // Use the straight line between two cells, including diagonal travel.
     public static double distance(Cell a, Cell b) {
         int rows = a.getRow() - b.getRow();
         int cols = a.getCol() - b.getCol();
         return Math.sqrt(rows * rows + cols * cols);
     }
 
-    // Scan in row order so ties always give the same landing spot.
+    // For equally close water pickup points, take the first in row order.
     public static Cell nearestWater(Forest forest, Cell fire) {
         Cell best = null;
         for (int r = 0; r < forest.getRows(); r++) {
@@ -45,10 +50,12 @@ public class Flight {
         return best;
     }
 
+    // Round the trip duration up to a whole minute, with a minimum of one.
     private int travelTime() {
         return Math.max(1, (int) Math.ceil(distance(fire, pond) / speed));
     }
 
+    // Announce the pond arrival time as soon as the aircraft turns back.
     private void returnToPond(int minute, ArrayList<String> events) {
         route = "To pond";
         depart = minute;
@@ -56,13 +63,14 @@ public class Flight {
         events.add("RETURN U" + plane.getId() + " heading to pond, ETA minute " + arrive);
     }
 
+    // Schedule the next departure one minute after the pond stop.
     private void leavePond(int minute) {
         route = "To fire";
         depart = minute + 1;
         arrive = depart + travelTime();
     }
 
-    // Decide before M5 spends any credits. A plane in transit cannot drop or refill.
+    // A plane in transit cannot drop or refill.
     public boolean ready(int minute, int reserve, Order order, ArrayList<String> events) {
         if (pond == null) return false;
         int id = plane.getId();
@@ -81,7 +89,7 @@ public class Flight {
             return true;
         }
 
-        // M5 automatically fills an empty tank. A partial top-up needs the manual turn.
+        // A partial top-up waits for a free order if the tank still holds enough for a drop.
         if (order.id == id) order.cancel();
         if (reserve == 0) {
             if (plane.getWater() >= waterPerDrop) leavePond(minute);
@@ -93,7 +101,7 @@ public class Flight {
         return true;
     }
 
-    // Start the next trip only after the drop or refill succeeds.
+    // After a successful drop, turn for another pass or return to the nearest water.
     public void finish(int minute, Action job, Forest forest, ArrayList<String> events) {
         if (job.kind.equals("DROP")) {
             fire = forest.get(job.row, job.col);
@@ -111,11 +119,12 @@ public class Flight {
         }
     }
 
-    // A click queues a job for the next minute.
+    // Allow a drop request when the aircraft can reach the fire by next minute.
     public boolean canOrder(int minute) {
         return pond != null && !route.equals("To pond") && minute + 1 >= arrive;
     }
 
+    // Show the flight status and minutes left in the response panel.
     public String status(int minute, int detection) {
         if (pond == null) return "No pond on map";
         if (minute == depart - 1) return "At pond";
@@ -127,7 +136,7 @@ public class Flight {
         return "On station";
     }
 
-    // Move the picture the same fraction along the row and the column.
+    // Move the picture along the flight path by the fraction of the trip completed.
     public double position(int minute, boolean row) {
         if (pond == null || minute < depart - 1) return -1;
         if (minute < depart) return row ? pond.getRow() : pond.getCol();

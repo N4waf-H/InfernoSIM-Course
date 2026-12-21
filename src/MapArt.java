@@ -15,18 +15,19 @@ public class MapArt extends Pane {
         setPrefSize(1, 1); // only the pictures themselves catch the mouse
     }
 
-    // Replace a PNG inside the project's art folder. Keep its name and transparency.
+    // Replace a PNG in the art folder. Keep its name and transparency.
     static Image load(String name) {
         return new Image("file:art/" + name + ".png");
     }
 
-    // An animation uses numbered pictures starting with 0.
+    // Load numbered pictures starting at zero.
     static Image[] frames(String name, int count) {
         Image[] pictures = new Image[count];
         for (int i = 0; i < count; i++) pictures[i] = load(name + i);
         return pictures;
     }
 
+    // Picture placement uses the top left corner, width and height in cells.
     ImageView drawImage(Image image, double col, double row, double w, double h) {
         ImageView sprite = new ImageView(image);
         map.place(sprite, col, row, w, h);

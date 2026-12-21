@@ -1,56 +1,57 @@
-# Find an edit during a demonstration
+# Editing InfernoSIM
 
-In IntelliJ on Windows, press **Ctrl + Shift + F** and search in `src` for a term from the middle column. The short comment above the code explains its purpose. Change one value, rebuild, and replay the same seed to see what changed.
+Open the linked source line, change one value, rebuild, and replay the same seed to check the effect. In IntelliJ, press **Ctrl + G** to jump to a line in the open file.
 
 ## Window and controls
 
-| Request | Search for | What to edit |
+| Change | Source | What to edit |
 |---|---|---|
-| Rename the program | `Window title` | [App](src/App.java) sets `TITLE` for the window and both pixel headings. Use letters, numbers and spaces. |
-| Center the title or move it left | `Title alignment` | [Menu](src/Menu.java) uses `Pos.CENTER`. Try `Pos.CENTER_LEFT`. |
-| Change the title size | `Title text and font size` | Change the menu pixel size from 7 to 6. The small header in [RunScreen](src/RunScreen.java) uses 3. |
-| Change a letter's shape | `Pixel font alphabet` | [PixelTitle](src/PixelTitle.java) stores one letter per line. Each group of five digits draws one row. |
-| Change label or button fonts | `Interface font` or `Button font size` | [Style](src/Style.java) holds shared fonts and colors. |
-| Change the window dimensions | `WIDTH = 1340` | [App](src/App.java) sets width and height in screen pixels. |
-| Reorder Start and Settings | `Menu button order` | Rearrange the names in the HBox in [Menu](src/Menu.java). Leave each button's event handler attached. |
-| Put the side panel on the left | `GUI order` | In [RunScreen](src/RunScreen.java), replace `setRight(panel)` with `setLeft(panel)`. |
-| Move the weather or graph | `Side panel order` | In [SidePanel](src/SidePanel.java), move the panel name earlier or later in the list. |
-| Rearrange playback controls | `Bottom button order` | Move a button inside the row in [RunScreen](src/RunScreen.java). |
-| Double playback speed | `MINUTE_MS = 600` | Use 300 in [App](src/App.java). Keep the speed slider at 1 when comparing. |
-| Animate trees more often | `FRAME_MS = 80` | A smaller delay draws more frames. Weather and fire still advance only on a simulation step. |
-| Change graph colors | `Damage graph` | [SidePanel](src/SidePanel.java) draws two lines between consecutive minutes. Change the matching legend labels too. |
+| Change only the name beside the window icon | [App.java, line 46](src/App.java#L46) | To keep the in-app headings, replace only the argument of `stage.setTitle(...)` in App.java. For example, use `stage.setTitle("Forest Lab");` for the desktop window alone. |
+| Rename the program | [App.java, line 13](src/App.java#L13) | Set `TITLE` in App.java to rename the app in all three places. The pixel letters support A to Z, numbers and spaces. |
+| Center the title or move it left | [Menu.java, line 59](src/Menu.java#L59) | Menu uses `Pos.CENTER`. Try `Pos.CENTER_LEFT`. |
+| Resize the menu heading | [Menu.java, line 56](src/Menu.java#L56) | Change the menu pixel size from 7 to 6 in Menu.java. The small heading in RunScreen uses 3. |
+| Change a letter's shape | [PixelTitle.java, line 7](src/PixelTitle.java#L7) | PixelTitle stores one letter per line. Each group of five digits draws one row. |
+| Set the typeface for labels and buttons | [Style.java, line 16](src/Style.java#L16) and [Style.java, line 31](src/Style.java#L31) | In Style.java, choose the family for regular labels and the size for standard buttons. Unit buttons have their own font in SidePanel.java. |
+| Set the initial window width and height | [App.java, line 15](src/App.java#L15) | Set `WIDTH` and `HEIGHT` in pixels. Restart the app to see the change. |
+| Reorder Start and Settings | [Menu.java, line 76](src/Menu.java#L76) | Rearrange the names in the HBox in Menu. Leave each button's event handler attached. |
+| Put the side panel on the left | [RunScreen.java, line 57](src/RunScreen.java#L57) | In RunScreen, replace `setRight(panel)` with `setLeft(panel)`. |
+| Move the weather or graph | [SidePanel.java, line 61](src/SidePanel.java#L61) | In SidePanel, move the panel name earlier or later in the list. |
+| Rearrange playback controls | [RunScreen.java, line 110](src/RunScreen.java#L110) | Move a button inside the row in RunScreen. |
+| Play twice as fast | [App.java, line 18](src/App.java#L18) | Change `MINUTE_MS` from 600 to 300. Keep the slider at 1 while comparing. |
+| Animate trees more often | [App.java, line 20](src/App.java#L20) | Lower `FRAME_MS` from 80 to 50 for more frequent animation. The fire still advances on the simulation clock. |
+| Change graph colors | [SidePanel.java, line 179](src/SidePanel.java#L179) and [SidePanel.java, line 50](src/SidePanel.java#L50) | Set the two plot colors in SidePanel.java and update the matching labels beside the graph. |
 
 ## Firefighters and resources
 
-Use the interactive window to check these edits. The batch command also uses Response for unit settings. The compact report command builds its units directly in Dispatcher.
+Use the interactive window to check these edits. The detailed reports also use Response for unit settings. Compact reports use the units created in Dispatcher.
 
-| Request | Search for | What to edit |
+| Change | Source | What to edit |
 |---|---|---|
-| Charge four credits per water crew spray | `WATER_CREW_COST = 1` | Set it to 4 in [Response](src/Response.java). [Roster](src/Roster.java) uses it for the hose. [Dispatcher](src/Dispatcher.java) checks the budget and subtracts the charge. |
-| Send three airplanes | `TANKERS = 1` | Set it to 3 in [Response](src/Response.java). The roster creates each tanker and assigns a different ID. |
-| Add a helicopter | `HELICOPTERS = 1` | Set it to 2. The first aircraft always starts at ID 4. |
-| Change available money or water | `Starting resources` | [Simulation](src/Simulation.java) sets `CREDITS` and `WATER`. These are shared balances, separate from unit tanks. |
-| Change when smoke is reported | `Fire detection time` | [CourseForest](src/CourseForest.java) rolls between `earliest` and `latest`, including both limits. |
-| Change ground crew delay | `MOBILIZE` | [Response](src/Response.java) adds this many minutes after detection. |
-| Change flight speed or takeoff delay | `Flight speed` | [Flight](src/Flight.java) sets cells per minute, helicopter and tanker delays, and time between drops. Use positive speeds. |
-| Change a manual order | `Manual orders` | [App](src/App.java) chooses a job from the selected unit and clicked cell. [Order](src/Order.java) checks that job on the next minute. |
-| Change the time limit | `MAX_MINUTES` | [Simulation](src/Simulation.java) stops when the fire goes out or this minute is reached. |
+| Charge four credits per water crew spray | [Response.java, line 5](src/Response.java#L5) | Set `WATER_CREW_COST` to 4. Roster applies the price to the hose, and Dispatcher checks and deducts the credits. |
+| Send three airplanes | [Response.java, line 10](src/Response.java#L10) | Set `TANKERS` to 3. Roster gives each airplane its own ID. |
+| Add a helicopter | [Response.java, line 8](src/Response.java#L8) | Set `HELICOPTERS` to 2. The first aircraft has ID 4. |
+| Change available money or water | [Simulation.java, line 6](src/Simulation.java#L6) | Simulation sets `CREDITS` and `WATER`. These are shared balances, separate from unit tanks. |
+| Change when smoke is reported | [CourseForest.java, line 21](src/CourseForest.java#L21) | CourseForest rolls between `earliest` and `latest`, including both limits. |
+| Change ground crew delay | [Response.java, line 12](src/Response.java#L12) | Increase `MOBILIZE` to add more minutes between the smoke report and deployment. |
+| Change flight speed or takeoff delay | [Flight.java, line 5](src/Flight.java#L5) and [Flight.java, line 11](src/Flight.java#L11) | In Flight.java, change the speed in cells per minute or the delay after crew deployment. Keep both speeds positive. |
+| Change a manual order | [App.java, line 140](src/App.java#L140) | App chooses a job from the selected unit and clicked cell. Order checks that job on the next minute. |
+| Change the time limit | [Simulation.java, line 7](src/Simulation.java#L7) | Set `MAX_MINUTES` in Simulation. A run can end sooner if the fire goes out. |
 
 **Check the changes.** On a normal 30 by 30 Phase 2 map, three tankers plus one helicopter and three ground units give seven buttons. Scroll the side panel to see them all. Export the report and find a `WATER U1` line. With a four-credit hose, its two credit values differ by four. A move costs nothing.
 
 ## Trees, water and weather
 
-| Request | Search for | What to edit |
+| Change | Source | What to edit |
 |---|---|---|
-| Replace tree pixel art | `Tree pixel art` | Put transparent PNGs in [art/plants](art/plants). Replace both `pine.png` and `pine2.png`, or change their names in [Landscape](src/Landscape.java). Restart to reload images. |
-| Make taller trees | `Plant heights in cells` | Raise `PINE_MIN` and `PINE_MAX` together. One unit means one grid cell. The root stays in the same place. |
-| Change wind sway | `Sway with local gusts` | [Landscape](src/Landscape.java) uses local wind and extra tilt inside the tornado. |
-| Resize the pond | `Pond size` | [CourseForest](src/CourseForest.java) uses 0.03 to 0.05 for a pond covering roughly 3 to 5 percent of the map. |
-| Change rain, flames or tornado art | `TORNADO_HEIGHT` | [FireWeather](src/FireWeather.java) lists sizes, raindrop count and numbered PNGs. The visual size does not change the weather rules. |
-| Change aircraft or crew size | `Width of each unit` | [CrewView](src/CrewView.java) sets widths in cells. Replace pictures in [art/units](art/units). |
-| Change what appears on hover | `inspection lines` | [PlantCard](src/PlantCard.java) lists the text and its position in the card. |
-| Change layer order or zoom limit | `Layer order` or `MAX_ZOOM` | [ForestView](src/ForestView.java) draws the first layer at the back. |
-| Replace the volcano animation | `numbered volcano` | [Menu](src/Menu.java) loads [art/menu](art/menu). Frames 0 through 23 are calm. The remaining frames show the eruption and recovery. |
+| Replace tree pixel art | [Landscape.java, line 11](src/Landscape.java#L11) and [Landscape.java, line 13](src/Landscape.java#L13) | Put transparent PNGs in [art/plants](art/plants). Replace both `pine.png` and `pine2.png`, or change their names in Landscape. Restart to reload images. |
+| Make taller trees | [Landscape.java, line 23](src/Landscape.java#L23) | Raise `PINE_MIN` and `PINE_MAX` together. One unit means one grid cell. The root stays in the same place. |
+| Change wind sway | [Landscape.java, line 208](src/Landscape.java#L208) and [Landscape.java, line 217](src/Landscape.java#L217) | Landscape uses local wind and extra tilt inside the tornado. |
+| Resize the pond | [CourseForest.java, line 7](src/CourseForest.java#L7) | CourseForest uses 0.03 to 0.05 for a pond covering roughly 3 to 5 percent of the map. |
+| Change rain, flames or tornado art | [FireWeather.java, line 19](src/FireWeather.java#L19) and [FireWeather.java, line 21](src/FireWeather.java#L21) and [FireWeather.java, line 23](src/FireWeather.java#L23) | FireWeather lists sizes, raindrop count and numbered PNGs. The visual size does not change the weather rules. |
+| Change aircraft or crew size | [CrewView.java, line 16](src/CrewView.java#L16) | CrewView.java sets the three widths in cells. Replace the matching PNGs in [art/units](art/units). |
+| Change what appears on hover | [PlantCard.java, line 36](src/PlantCard.java#L36) | PlantCard lists the text and its position in the card. |
+| Change layer order or zoom limit | [ForestView.java, line 79](src/ForestView.java#L79) and [ForestView.java, line 22](src/ForestView.java#L22) | In ForestView, the first layer sits at the back. Set `MAX_ZOOM` to change the magnification limit. |
+| Replace the volcano animation | [Menu.java, line 38](src/Menu.java#L38) | Menu loads [art/menu](art/menu). Frames 0 through 23 are calm. The remaining frames show the eruption and recovery. |
 
 ## Trace one minute
 

@@ -14,7 +14,7 @@ import javafx.scene.shape.Rectangle;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
-// M1. The right column shows weather, balances, units, damage and dispatch messages.
+// M1. The status column groups weather, resources, units and the dispatch log.
 public class SidePanel extends VBox {
     private final App app;
     private Unit highlighted;
@@ -34,32 +34,38 @@ public class SidePanel extends VBox {
 
     public SidePanel(App app) {
         this.app = app;
+        // Keep the content width within the scroll pane in RunScreen.
         setPrefWidth(367);
         setSpacing(8);
         setPadding(new Insets(0, 0, 0, 10));
         VBox sky = Style.panel();
         sky.getChildren().addAll(Style.heading("WEATHER"), weather, storm);
         VBox team = Style.panel();
+        // The resource colors distinguish credits from water.
         team.getChildren().addAll(Style.heading("RESPONSE"), bar(credits, moneyBar, Color.ORANGE),
                 bar(reserve, waterBar, Color.LIGHTBLUE), water, roster);
         VBox plot = Style.panel();
+        // The plot dimensions must also fit the lines drawn in drawHistory.
         graph.setPrefSize(315, 62);
+        // The graph legend sits below the plot and identifies both lines.
         plot.getChildren().addAll(Style.heading("DAMAGE OVER TIME"), graph, new HBox(12,
                 Style.label("Affected", 13, Style.RED), Style.label("Active", 13, Style.GOLD), scale));
         VBox feed = Style.panel();
+        // The log appearance includes line wrapping, height and text color.
         log.setEditable(false);
         log.setWrapText(true);
         log.setPrefSize(315, 100);
         log.setStyle("-fx-control-inner-background: #211923; -fx-text-fill: #fff3de;");
         feed.getChildren().addAll(Style.heading("DISPATCH LOG"), log);
 
-        // Side panel order. The first name appears at the top.
+        // The first item in the section order appears at the top.
         getChildren().addAll(sky, team, plot, feed);
     }
 
     private HBox bar(Label label, Rectangle fill, Color color) {
         label.setMinWidth(105);
         fill.setFill(color);
+        // Both resource gauges use the same bar thickness.
         fill.setHeight(9);
         HBox row = new HBox(8, label, fill);
         row.setAlignment(Pos.CENTER_LEFT);
@@ -79,7 +85,7 @@ public class SidePanel extends VBox {
         nextMinute(sim);
     }
 
-    // Roster pictures. Replace these files in art/units to change the icons.
+    // The roster icons come from art/units. Use a PNG for each unit type.
     private void addUnit(Unit unit) {
         String file = "volunteer_idle";
         if (unit instanceof WaterCrew) file = "water_crew_idle";
@@ -87,10 +93,12 @@ public class SidePanel extends VBox {
         if (unit instanceof Helicopter) file = "helicopter_0";
         if (unit instanceof AirTanker) file = "air_tanker_0";
         ImageView icon = new ImageView(MapArt.load("units/" + file));
+        // The icon dimensions give the tanker extra width.
         icon.setFitHeight(24);
         icon.setFitWidth(unit instanceof AirTanker ? 46 : 24);
         Button button = Style.button("");
         button.setGraphic(icon);
+        // Each unit button has its own width, padding and roster font.
         button.setPrefWidth(334);
         button.setPadding(new Insets(2, 7, 2, 7));
         button.setFont(Font.font("Consolas", FontWeight.BOLD, 13));
@@ -112,23 +120,28 @@ public class SidePanel extends VBox {
     public void nextMinute(Simulation sim) {
         Minute m = sim.history.get(sim.getMinute());
         Sky sky = sim.sky;
+        // The weather readout combines temperature, humidity, rain and wind.
         String rain = sky.rain > 0 ? "Rain" : "Dry";
         weather.setText((int) sky.temperature + " °C     Humidity " + (int) sky.humidity
                 + "%     " + rain + "     Wind " + sky.wind());
+        // The storm warning displays the drop restrictions from Weather.
         storm.setText(sky.stormOn ? "TORNADO " + sky.center() + "   /   Radius 2   /   " + sky.stormLeft
                 + " min left" : "No tornado. Drops require wind below 12.");
         credits.setText("Credits   " + m.credits + " / " + Simulation.CREDITS);
         reserve.setText("Reserve   " + m.reserve + " / " + Simulation.WATER);
+        // The gauge length scales with the fraction of each resource left.
         moneyBar.setWidth(210.0 * m.credits / Math.max(1, Simulation.CREDITS));
         waterBar.setWidth(210.0 * m.reserve / Math.max(1, Simulation.WATER));
         String pond = "";
         Response team = sim.getResponse();
         if (team != null && team.pondDistance >= 0) {
+            // One decimal place sets the pond distance precision.
             pond = String.format("     /     Pond distance   %.1f cells", team.pondDistance);
         }
         water.setText("Water used   " + m.used + pond);
         for (int i = 0; i < units.size(); i++) {
             Unit u = units.get(i);
+            // The tank labels show water for each unit or saws for a firebreak crew.
             String tank = u.getCapacity() == 0 ? "Saws" : "Water " + u.getWater();
             buttons.get(i).setText(u + "   /   " + tank + "\n" + team.status(u));
         }
@@ -136,6 +149,7 @@ public class SidePanel extends VBox {
         showMessages(m, sky);
     }
 
+    // Put fresh log entries above the messages already on screen.
     private void showMessages(Minute m, Sky sky) {
         String lines = "";
         if (m.time == 0) lines += "Ignition. One cell burning.\n";
@@ -149,18 +163,20 @@ public class SidePanel extends VBox {
         if (!lines.isEmpty()) log.setText("Minute " + m.time + "\n" + lines + log.getText());
     }
 
-    // Damage graph. Draw a JavaFX line between each pair of minutes.
+    // The damage graph uses the affected count to scale both lines.
     private void drawHistory(Simulation sim) {
         graph.getChildren().clear();
         int highest = sim.getAffected();
         int last = sim.getMinute();
         scale.setText("0 to " + last + " min    /    0 to " + highest + (highest == 1 ? " cell" : " cells"));
+        // The grid lines divide the plot into equal bands. Reduce the step for more lines.
         for (int y = 0; y <= 60; y += 20) line(0, y, 315, y, new Color(.35, .25, .3, 1));
         for (int i = 1; i <= last; i++) {
             Minute before = sim.history.get(i - 1);
             Minute now = sim.history.get(i);
             double x = 315.0 / last;
             double y = 60.0 / highest;
+            // Keep the line colors consistent with the affected and active labels.
             line((i - 1) * x, 60 - before.affected * y, i * x, 60 - now.affected * y, Color.SALMON);
             line((i - 1) * x, 60 - before.active * y, i * x, 60 - now.active * y, Color.ORANGE);
         }
@@ -169,6 +185,7 @@ public class SidePanel extends VBox {
     private void line(double x1, double y1, double x2, double y2, Color color) {
         Line line = new Line(x1, y1, x2, y2);
         line.setStroke(color);
+        // The stroke width applies to every line in the chart.
         line.setStrokeWidth(2);
         graph.getChildren().add(line);
     }

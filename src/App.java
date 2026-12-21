@@ -10,18 +10,21 @@ import javafx.util.Duration;
 
 // M1. The window switches between the start menu and one simulation at a time.
 public class App extends Application {
-    // Window title, starting width and starting height. The pixel title also uses TITLE.
+    // The program name appears in the title bar and both pixel headings.
     public static final String TITLE = "InfernoSIM";
+    // The initial window dimensions are in pixels.
     private static final int WIDTH = 1340, HEIGHT = 880;
 
-    // Animation speed. A smaller delay makes the simulation play faster.
+    // Shorten the delay per simulated minute to increase playback speed.
     public static final int MINUTE_MS = 600;
+    // The frame interval sets animation speed even while the clock is paused.
     public static final int FRAME_MS = 80;
     private final BorderPane window = new BorderPane();
     private Menu menu;
     private RunScreen screen;
     private final Timeline clock = new Timeline(new KeyFrame(Duration.millis(MINUTE_MS), e -> step()));
     private final Timeline animation = new Timeline(new KeyFrame(Duration.millis(FRAME_MS), e -> screen.map.animate()));
+    // The volcano speed depends on this delay between pictures.
     private final Timeline volcano = new Timeline(new KeyFrame(Duration.millis(125), e -> menu.animate()));
     private Simulation sim, other;
     private boolean playing, inRun;
@@ -36,14 +39,17 @@ public class App extends Application {
         volcano.setCycleCount(Animation.INDEFINITE);
         showMenu("");
         Scene scene = new Scene(window, WIDTH, HEIGHT);
+        // The spacebar toggles playback while the map is open.
         scene.setOnKeyPressed(e -> {
             if (inRun && e.getCode() == KeyCode.SPACE) play();
         });
+        // The window title beside the icon uses TITLE plus a caption. Change only this line to keep the pixel headings.
         stage.setTitle(TITLE + " - Wildfire Simulator");
         stage.setScene(scene);
         stage.show();
     }
 
+    // Returning to the menu stops both timers for the forest.
     public void showMenu(String message) {
         clock.stop();
         animation.stop();
@@ -58,6 +64,7 @@ public class App extends Application {
         return sim.settings.seed;
     }
 
+    // Opening a run clears the selection and starts the map animation.
     public void showRun(Simulation run) {
         volcano.stop();
         clock.stop();
@@ -73,7 +80,7 @@ public class App extends Application {
         animation.play();
     }
 
-    // RESET reuses all settings. NEW RUN changes the seed, including weather and pond.
+    // Reset and New Run share this restart behavior. Only New Run draws a fresh seed.
     public void restart(boolean fresh) {
         Settings choices = sim.settings;
         if (fresh) choices = choices.fresh();
@@ -84,10 +91,12 @@ public class App extends Application {
         }
     }
 
+    // The slider applies a rate multiplier to the clock.
     public void speed(double rate) {
         clock.setRate(rate);
     }
 
+    // Play and the space key use the same pause toggle.
     public void play() {
         if (sim.isFinished()) return;
         playing = !playing;
@@ -96,11 +105,12 @@ public class App extends Application {
         refresh();
     }
 
+    // A single step is available while playback is stopped.
     public void stepOnce() {
         if (!playing) step();
     }
 
-    // One pending order is sent with the next minute. The animation never runs the fire.
+    // Send one pending order per minute, then empty the queue.
     private void step() {
         if (sim.isFinished()) return;
         sim.step(pending.kind, pending.id, pending.row, pending.col);
@@ -115,7 +125,7 @@ public class App extends Application {
         if (sim.isFinished()) screen.finish(sim);
     }
 
-    // Unit selection. A second click on the same unit restores automatic targeting.
+    // A second click clears the unit selection and restores automatic targeting.
     public void choose(Unit unit) {
         if (sim.isFinished()) return;
         if (!sim.getResponse().canOrder(unit)) {
@@ -127,7 +137,7 @@ public class App extends Application {
         refresh();
     }
 
-    // Manual orders. The selected unit and the clicked cell decide the type of work.
+    // The target click and the selected unit determine the job.
     public void target(int row, int col) {
         if (sim.isFinished() || sim.getPhase() == 1) return;
         if (selected == null) {
@@ -146,6 +156,7 @@ public class App extends Application {
         refresh();
     }
 
+    // A refill request needs a unit but no map coordinates.
     public void refill() {
         if (selected == null) {
             screen.note("Select a unit before choosing REFILL.");
@@ -155,6 +166,7 @@ public class App extends Application {
         refresh();
     }
 
+    // The Cancel button clears the pending job and leaves the unit on automatic duty.
     public void cancel() {
         pending = new Order("", -1, -1, -1);
         refresh();
@@ -165,7 +177,7 @@ public class App extends Application {
         screen.requestFocus(); // Space controls the clock after a button click
     }
 
-    // COMPARE starts fresh objects with the same seed, terrain and ignition settings.
+    // A paired comparison keeps the setup and switches the phase.
     public void compare() {
         if (other == null) {
             Settings choices = sim.settings.copy();
@@ -176,6 +188,7 @@ public class App extends Application {
         else screen.resultText(Report.compare(other, sim));
     }
 
+    // The save confirmation shows the path returned by Report.
     public void export() {
         try {
             screen.note("Saved " + Report.save(sim, other));

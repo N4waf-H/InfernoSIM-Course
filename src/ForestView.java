@@ -19,8 +19,9 @@ public class ForestView extends BorderPane {
     private Simulation sim;
     private Forest forest;
 
-    // Camera zoom limit and empty space around the map.
+    // The maximum zoom is a multiple of the fitted map size.
     private static final double MAX_ZOOM = 8;
+    // The margin color fills gaps around the map.
     private static final Color MARGIN = new Color(.06, .055, .085, 1);
     private double zoom = 1, centerCol, centerRow;
     private double width, height, left, top;
@@ -34,7 +35,7 @@ public class ForestView extends BorderPane {
     private int hoverFrame;
 
     public ForestView() {
-        // The scroll pane keeps large trees inside the window when zoomed in.
+        // The scroll pane clips branches at the map boundary when zoomed in.
         ScrollPane view = new ScrollPane(board);
         view.setStyle("-fx-background-color: #18151e; -fx-background: #0f0e16;");
         setCenter(view);
@@ -57,6 +58,7 @@ public class ForestView extends BorderPane {
         });
         board.setOnMouseDragged(e -> drag(e.getX(), e.getY()));
         board.setOnMouseClicked(e -> {
+            // Use PRIMARY for the left mouse button or SECONDARY for the right.
             if (!dragging && e.getButton() == MouseButton.PRIMARY) click(e.getX(), e.getY());
         });
     }
@@ -65,7 +67,6 @@ public class ForestView extends BorderPane {
         this.app = app;
     }
 
-    // Layer order, from the meadow at the back to the inspection card in front.
     public void reset(Simulation run) {
         sim = run;
         forest = sim.getForest();
@@ -75,6 +76,7 @@ public class ForestView extends BorderPane {
         effects = new FireWeather(this, sim);
         crews = new CrewView(this, sim);
         board.getChildren().clear();
+        // The map layer order runs from the landscape at the back to the notes in front.
         board.getChildren().addAll(land, effects, crews, border, notes);
         fit();
         update(1);
@@ -107,6 +109,7 @@ public class ForestView extends BorderPane {
     }
 
     public void fit() {
+        // The Fit button resets the zoom to 1 to show the entire map.
         zoom = 1;
         resizeMap();
     }
@@ -116,7 +119,7 @@ public class ForestView extends BorderPane {
         resizeMap();
     }
 
-    // Keep the map centered while it fits. A larger map can slide up to either edge.
+    // The panning bounds keep small maps centered and large maps within reach.
     private double edge(double middle, double size, double space) {
         if (size <= space) return (space - size) / 2;
         return Math.max(space - size, Math.min(0, space / 2 - middle * tile));
@@ -127,6 +130,7 @@ public class ForestView extends BorderPane {
         width = getWidth() - 3;
         height = getHeight() - 3;
         board.setPrefSize(width, height);
+        // The smaller of the two scales sets the cell size on screen.
         tile = zoom * Math.min(width / forest.getCols(), height / forest.getRows());
         double w = tile * forest.getCols(), h = tile * forest.getRows();
         left = edge(centerCol, w, width);
@@ -157,6 +161,7 @@ public class ForestView extends BorderPane {
 
     private void drag(double x, double y) {
         double dx = x - pressX, dy = y - pressY;
+        // The drag threshold in pixels separates a click from a pan.
         if (tile <= 0 || (!dragging && Math.abs(dx) + Math.abs(dy) < 4)) return;
         dragging = true;
         centerCol -= dx / tile;
@@ -166,7 +171,7 @@ public class ForestView extends BorderPane {
         resizeMap();
     }
 
-    // Convert from map coordinates to screen pixels.
+    // Convert cell coordinates to pixel positions on the map.
     double x(double col) {
         return left + col * tile;
     }
@@ -182,7 +187,7 @@ public class ForestView extends BorderPane {
         image.setFitHeight(Math.max(1, Math.round(y(row + h)) - image.getY()));
     }
 
-    // Undo the zoom and pan before sending a manual order.
+    // Undo the zoom and pan to convert the click location to a row and column.
     private Cell cellAt(double x, double y) {
         int row = (int) Math.floor((y - top) / tile);
         int col = (int) Math.floor((x - left) / tile);
@@ -196,6 +201,7 @@ public class ForestView extends BorderPane {
     }
 
     private void ring(int row, int col, Color color) {
+        // The ring size uses a fraction of the cell width for its radius.
         Circle circle = new Circle(x(col + .5), y(row + .5), tile * .46);
         circle.setFill(null);
         circle.setStroke(color);
@@ -205,14 +211,17 @@ public class ForestView extends BorderPane {
 
     private void inspect() {
         notes.getChildren().clear();
+        // Gold marks the ignition ring and orange marks the target ring.
         ring(sim.getStartRow(), sim.getStartCol(), Color.GOLD);
         if (targetRow >= 0) ring(targetRow, targetCol, Color.ORANGE);
         if (!inside) return;
         Cell cell = cellAt(mouseX, mouseY);
         if (cell == null) return;
-        // Follow overhanging branches to the tree roots except when aiming an order.
+        // Follow overhanging branches to their roots unless aiming or pointing at fire.
         if (overTree != null && selected < 0 && cell.getState() != Cell.BURNING) cell = overTree;
+        // The white pointer ring marks the cell under inspection.
         ring(cell.getRow(), cell.getCol(), Color.WHITE);
+        // Count the hover delay in frames.
         if (frame - hoverFrame >= 3) {
             PlantCard.show(notes, sim, cell, mouseX, mouseY, width, height);
         }

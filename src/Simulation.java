@@ -3,7 +3,8 @@ import java.util.Random;
 
 // M1. This is the only clock. The window and both reports call the same step method.
 public class Simulation {
-    // Starting resources, time limit and the first dispatch minute for fixed comparisons.
+    // Starting resources include WATER for the shared reserve and CREDITS for the starting budget.
+    // MAX_MINUTES sets the time cap. RESPONSE_MINUTE sets the batch dispatch minute.
     public static final int WATER = 30, CREDITS = 40, MAX_MINUTES = 120, RESPONSE_MINUTE = 4;
     public final Settings settings;
     public final Sky sky = new Sky();
@@ -24,7 +25,7 @@ public class Simulation {
         this(choices, "window");
     }
 
-    // Both test modes use fixed cases. The mode controls dispatch and reporting.
+    // The map choice depends on the mode. Only the window uses the pond and a timed alarm.
     public Simulation(Settings choices, String mode) {
         choices.check();
         settings = choices.copy();
@@ -45,6 +46,7 @@ public class Simulation {
         start.ignite();
         weather = new Weather(seed, rows, cols, settings.storm, getStartRow(), getStartCol());
         fireDice = new Random(seed + 4);
+        // The baseline phase has no crews. Simple mode sends jobs straight to Dispatcher.
         if (settings.phase == 1) {
             response = null;
             dispatcher = null;
@@ -55,6 +57,7 @@ public class Simulation {
             response = new Response(forest, getStartRow(), getStartCol(), detection);
             dispatcher = response.dispatcher;
         }
+        // The initial plant count includes the first burning plant.
         planted = forest.count(Cell.BURNING);
         for (int r = 0; r < rows; r++) {
             for (int c = 0; c < cols; c++) {
@@ -64,6 +67,7 @@ public class Simulation {
         saveMinute();
     }
 
+    // Batch ignition starts at the first plant in row order.
     private Cell firstBurnable() {
         for (int r = 0; r < settings.rows; r++) {
             for (int c = 0; c < settings.cols; c++) {
@@ -77,7 +81,7 @@ public class Simulation {
         step("", -1, -1, -1);
     }
 
-    // One minute. An empty order leaves all units on automatic duty.
+    // Keep this order of events so crews can stop flames before they spread.
     public void step(String order, int id, int row, int col) {
         if (isFinished()) return;
         minute++;
@@ -92,6 +96,7 @@ public class Simulation {
         saveMinute();
     }
 
+    // Only plants with fuel receive the moisture update from Weather.
     private void changeMoisture() {
         for (int r = 0; r < settings.rows; r++) {
             for (int c = 0; c < settings.cols; c++) {
@@ -103,7 +108,7 @@ public class Simulation {
         }
     }
 
-    // Put out flames first. A wet cell cannot catch fire again in the same minute.
+    // Crews clear firebreaks or put out flames. Wet cells stay safe for this minute.
     private boolean[][] applyActions() {
         boolean[][] wet = new boolean[settings.rows][settings.cols];
         for (Action job : actions) {
@@ -119,7 +124,7 @@ public class Simulation {
         return wet;
     }
 
-    // Roll four times for EVERY cell. Dropping unused rolls would change the replay.
+    // Keep four rolls per cell so both phases use the same numbers for each direction.
     private void spread() {
         boolean[][] wet = applyActions();
         boolean[][] catches = new boolean[settings.rows][settings.cols];
@@ -146,13 +151,14 @@ public class Simulation {
         lightNewFires(catches);
     }
 
-    // New flames start together. They spend their first fuel next minute.
+    // Fresh flames start together and first use fuel in the next minute.
     private void lightNewFires(boolean[][] catches) {
         newFlames = 0;
         for (int r = 0; r < settings.rows; r++) {
             for (int c = 0; c < settings.cols; c++) {
                 if (catches[r][c]) {
                     Cell cell = forest.get(r, c);
+                    // Count each location once, even if it catches fire again.
                     if (!cell.isEverBurned()) affected++;
                     cell.ignite();
                     newFlames++;
@@ -161,32 +167,34 @@ public class Simulation {
         }
     }
 
-    // Fire spread probability = plant chance times wind times slope.
+    // The spread probability combines the next plant's chance with local wind and slope.
     public double chance(Cell from, Cell to, int direction) {
         double wind = weather.windFactor(from.getRow(), from.getCol(), Forest.DR[direction], Forest.DC[direction]);
         double chance = to.getPlant().ignitionChance() * wind * forest.slope(from, to);
         return Math.max(0, Math.min(1, chance));
     }
 
-    // M3 exposes the chance, not the moisture. Undo baseChance * (1 - moisture).
+    // For the moisture reading on the plant card, reverse the formula in Plant.
     public double moisture(Cell cell) {
         Plant plant = cell.getPlant();
         if (plant == null || plant.baseChance() == 0) return 0;
         return 1 - plant.ignitionChance() / plant.baseChance();
     }
 
-    // Keep numbers and messages for the graph and export, without copying every tree.
+    // Save a history entry for the graph and report after each minute.
     private void saveMinute() {
         sky.read(weather);
         Minute sample = new Minute(this);
         history.add(sample);
         for (String line : sample.decisions) {
+            // Skip waiting notices in the full decision log.
             if (!line.equals("WAIT") && !line.equals("NO_UNITS")) {
                 log.add(String.format("%4d  %s", minute, line));
             }
         }
     }
 
+    // Keep the stopping rules and stopReason in sync.
     public boolean isFinished() {
         return getActive() == 0 || minute >= MAX_MINUTES;
     }

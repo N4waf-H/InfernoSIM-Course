@@ -1,9 +1,10 @@
 import java.util.ArrayList;
 
-// M1. Convert one click into a job. A refused request still takes the unit's turn.
+// M1. Check the player request before Dispatcher approves the job.
 public class Order {
     public String kind;
     public int id;
+    // If you rename the manual label, change the same text in RunScreen.nextMinute().
     public String note = " (manual)";
     public final int row, col;
 
@@ -15,22 +16,25 @@ public class Order {
         if (kind == null || kind.equals("NONE")) cancel();
     }
 
+    // Clear both the job and its unit ID when canceling an order.
     public void cancel() {
         kind = "";
         id = -1;
     }
 
+    // A pond refill uses the aircraft ID and needs no target coordinates.
     public void refill(int id) {
         kind = "REFILL";
         this.id = id;
     }
 
+    // Reject names outside the allowed commands before taking a unit's turn.
     private boolean known() {
         return kind.equals("MOVE") || kind.equals("REFILL") || kind.equals("WATER")
                 || kind.equals("BREAK") || kind.equals("DROP");
     }
 
-    // Move the selected unit to the front before M5 reserves targets for other units.
+    // A valid order gives its unit first choice of targets before other crews act.
     public Action choose(Unit unit, ArrayList<Unit> ready, Forest forest,
                          Weather weather, int credits, ArrayList<String> log) {
         if (kind.isEmpty()) return null;
@@ -38,6 +42,7 @@ public class Order {
             log.add("INVALID request " + kind + " by unit " + id);
             return null;
         }
+        // Removing the unit from the list reserves its turn, even if a later check rejects the target.
         if (!ready.remove(unit)) {
             log.add("INVALID U" + id + " cannot act this minute");
             return null;
@@ -59,7 +64,7 @@ public class Order {
         return job;
     }
 
-    // Walking and fighting are separate jobs. A crew must be beside its target.
+    // A walking order moves one step. Spraying or clearing requires standing beside the target.
     private Action ground(Unit unit, Forest forest, ArrayList<String> log) {
         Cell target = forest.get(row, col);
         Cell here = unit.here(forest);
@@ -70,6 +75,7 @@ public class Order {
             log.add(problem + " cannot step to" + where);
             return null;
         }
+        // Check crew tools before deciding whether the target can be cleared or sprayed.
         boolean dig = kind.equals("BREAK");
         if (dig && unit instanceof WaterCrew) {
             log.add(problem + " cannot clear firebreaks");
@@ -92,7 +98,7 @@ public class Order {
         return null;
     }
 
-    // Ask the aircraft to consider only the clicked flame, using all five M5 checks.
+    // Run all five M5 checks on the chosen flame before requesting a drop.
     private Action drop(Aircraft plane, Forest forest, Weather weather, int credits, ArrayList<String> log) {
         if (!kind.equals("DROP") && !kind.equals("WATER")) {
             log.add("INVALID U" + id + " aircraft can only DROP");
@@ -106,6 +112,7 @@ public class Order {
             return null;
         }
         Action job = plane.turn(forest, weather, Action.list(target), reserved);
+        // Refuse an unaffordable drop before asking a ground crew to help.
         if (job.cost > credits) {
             log.add("BUDGET " + plane + " needs " + job.cost + " credits, " + credits + " left");
             return null;
@@ -116,7 +123,7 @@ public class Order {
         return job;
     }
 
-    // A blocked flight gets one fallback. Find the first available crew with a route and water.
+    // After a refused drop, try the first backup crew with water and a route.
     private Action fallback(ArrayList<Unit> ready, Forest forest, ArrayList<String> log) {
         if (!kind.equals("DROP") && !kind.equals("WATER")) return null;
         if (forest.get(row, col).getState() != Cell.BURNING) return null;
