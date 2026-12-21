@@ -22,7 +22,7 @@ public class Response {
     private final ArrayList<String> events = new ArrayList<>();
     private int minute;
 
-    // A detection minute of zero selects the original ten comparisons.
+    // A zero detection minute selects the fixed dispatch time for batch runs.
     public Response(Forest forest, int startRow, int startCol, int detectionMinute) {
         this.forest = forest;
         this.detectionMinute = detectionMinute;

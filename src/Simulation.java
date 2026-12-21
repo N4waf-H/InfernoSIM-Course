@@ -24,7 +24,7 @@ public class Simulation {
         this(choices, "window");
     }
 
-    // "batch" uses the original team's ten fixed runs. "simple" reproduces the colleague's ten.
+    // Both test modes use fixed cases. The mode controls dispatch and reporting.
     public Simulation(Settings choices, String mode) {
         choices.check();
         settings = choices.copy();

@@ -1,6 +1,6 @@
 import java.util.ArrayList;
 
-// M1. Keep the original report wording. The Dispatcher already paid for these actions.
+// M1. Describe the actions and costs after Dispatcher approves them.
 public class DecisionLog {
     public static String name(Unit unit) {
         if (unit instanceof Volunteer) return "U" + unit.getId() + " CivilianVolunteer";

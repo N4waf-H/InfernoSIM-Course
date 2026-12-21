@@ -22,7 +22,7 @@ public class Settings {
         }
     }
 
-    // Keep the original choices for a comparison, replay or a fresh seed.
+    // Copy the run settings for Compare, Replay or New Run.
     public Settings copy() {
         Settings other = new Settings();
         other.phase = phase;

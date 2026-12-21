@@ -1,7 +1,7 @@
 import java.util.ArrayList;
 
 // M1. A unit follows the player's order if it has one, or uses its usual M5 turn.
-// Each small subclass inherits the original tank, tools and automatic decisions.
+// Each subclass inherits its unit's tank, tools and automatic decisions.
 public class Roster {
     public final ArrayList<Unit> units = new ArrayList<>();
     public Action manual;

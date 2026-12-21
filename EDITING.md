@@ -22,7 +22,7 @@ In IntelliJ on Windows, press **Ctrl + Shift + F** and search in `src` for a ter
 
 ## Firefighters and resources
 
-These edits apply to the window and the team's fixed runs. The separate `Main simple` command preserves the colleague's original unit setup.
+Use the interactive window to check these edits. The batch command also uses Response for unit settings. The compact report command builds its units directly in Dispatcher.
 
 | Request | Search for | What to edit |
 |---|---|---|
@@ -62,10 +62,10 @@ These edits apply to the window and the team's fixed runs. The separate `Main si
 
 **Example.** In the Hills demonstration with seed 116, the nearest pond is about 15.3 cells from ignition. Ground crews deploy at minute 10. The helicopter leaves two minutes later. At four cells per minute, the flight takes four whole minutes, so it reaches the fire at minute 16. Its second drop empties its tank at minute 18. It returns to the pond at minute 22. Check the log for `FLIGHT`, `DROP`, `RETURN` and `REFILL`.
 
-## How the shared files connect
+## How the modules connect
 
 - **Terrain.** Forest and Cell supply the ground and route search. CourseForest extends Forest to connect the pond. It repeats the plant cutoffs because the shared forest stores them privately. If the team ever changes those percentages, check both `PLANT_CUT` and `plantSoil`.
 - **Plants.** Each plant defines its own fuel and chance of ignition. The inspector derives moisture from the public ignition chance. If that formula changes, review `Simulation.moisture`.
 - **Weather.** Weather controls actual wind and rain. Sky reads its public text summary because the measurements are private. If the team changes `Weather.toString`, update `Sky.read` at the same time.
 - **Firefighting.** Roster extends the existing units to accept manual orders. Flight times travel to the pond. The dispatcher still approves each refill. A crew price and extra aircraft can be changed in Response without editing shared unit files.
-- **Replay.** SeedDice reproduces the working version's random numbers with arithmetic and arrays. Change the pond and alarm settings in CourseForest. Changing the digit positions or constants in SeedDice would change old replays.
+- **Replay.** SeedDice generates the same sequence of numbers each time you use a given seed. Change the pond and alarm settings in CourseForest. Changing the digit positions or constants in SeedDice changes the results for a given seed.

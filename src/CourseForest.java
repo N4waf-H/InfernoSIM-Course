@@ -1,8 +1,8 @@
 import java.util.ArrayList;
 import java.util.Random;
 
-// M1. Start with the team's Forest, then group its water into one pond.
-// The window, fire and crews all use the same new cells.
+// M1. Build the interactive map with a connected pond where space allows.
+// The map, fire and crews all read cells from the land array.
 public class CourseForest extends Forest {
     // Pond size as a fraction of the map. 0.03 means 3 percent.
     private static final double MIN_POND = 0.03, MAX_POND = 0.05;
@@ -44,7 +44,7 @@ public class CourseForest extends Forest {
         return choices.get(new SeedDice(seed + 6).index(choices.size()));
     }
 
-    // Turn old water into soil at the height of its original 3 by 3 patch.
+    // Replace scattered water with soil at the height of its 3 by 3 patch.
     private void removeScatteredWater(int terrain) {
         for (int r = 0; r < getRows(); r++) {
             for (int c = 0; c < getCols(); c++) {
@@ -147,7 +147,7 @@ public class CourseForest extends Forest {
         return closest;
     }
 
-    // Repeat Forest's plant percentages in row order, skipping the new water.
+    // Apply the terrain's plant percentages to soil, skipping the pond.
     private void plantSoil(int terrain) {
         double[][] cuts = {{0.60, 0.85, 0.90}, {0.25, 0.60, 0.80}, {0.10, 0.30, 0.90}};
         Random plants = new Random(seed + 2);
@@ -163,7 +163,7 @@ public class CourseForest extends Forest {
         }
     }
 
-    // Forest stores its original cells privately, so look up the new ones here.
+    // Read the interactive map from land. Forest keeps its own grid private.
     public Cell get(int row, int col) {
         return land[row][col];
     }
@@ -187,7 +187,7 @@ public class CourseForest extends Forest {
         return total;
     }
 
-    // Keep the team's route search. Each step checks the new terrain and fires.
+    // Use the route search in Forest and check each step against the current map.
     public boolean canEnter(Cell from, Cell to) {
         return super.canEnter(get(from.getRow(), from.getCol()), get(to.getRow(), to.getCol()));
     }

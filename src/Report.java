@@ -27,7 +27,7 @@ public class Report {
         return totals + "\nFirefighters reduced damage by " + change;
     }
 
-    // Keep the two versions in separate folders so running one never replaces the other.
+    // Save each batch mode in its own folder so the reports do not overwrite each other.
     public static String runBatch(boolean simple) {
         String mode = simple ? "simple" : "batch";
         String folder = simple ? "simple-reports" : "reports";
@@ -100,7 +100,7 @@ public class Report {
         }
     }
 
-    // Column headings and values are in the same order as the original reports.
+    // Write the weather, fire counts, resources and decisions for one phase.
     private static void writePhase(PrintWriter out, Simulation sim) {
         Settings s = sim.settings;
         out.println("HEADER  (phase " + s.phase + ")");
@@ -132,7 +132,7 @@ public class Report {
         out.println("------------------------------------------------------------------------");
     }
 
-    // The colleague's shorter report layout is used only by Main simple.
+    // Write both phases together in the compact report format.
     private static void writeSimple(PrintWriter out, Simulation one, Simulation two) {
         out.println("InfernoSIM report  (1 step = 1 minute)");
         for (Simulation sim : new Simulation[] {one, two}) {

@@ -149,7 +149,7 @@ public class SidePanel extends VBox {
         if (!lines.isEmpty()) log.setText("Minute " + m.time + "\n" + lines + log.getText());
     }
 
-    // Damage graph. Connect each pair of minutes with simple JavaFX lines.
+    // Damage graph. Draw a JavaFX line between each pair of minutes.
     private void drawHistory(Simulation sim) {
         graph.getChildren().clear();
         int highest = sim.getAffected();
