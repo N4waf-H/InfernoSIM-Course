@@ -2,8 +2,6 @@
 
 A JavaFX wildfire simulator for EE364. Phase 1 follows a fire without intervention. Phase 2 adds ground crews, a helicopter and a tanker. Compare runs the other phase with the same seed, terrain, weather and ignition.
 
-**Practising for a demonstration?** Open the [student edit guide](EDITING.md). It gives exact search terms, worked changes and a way to check each result.
-
 ## Compile and run
 
 Use JDK 17 and the JavaFX 21 SDK for your operating system. Copy the contents of the SDK's `lib` folder into a local `lib` folder beside `src` and `art`. The tested Windows setup uses JavaFX 21.0.5. Open a terminal in this project's root so the pictures load.
